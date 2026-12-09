@@ -1,0 +1,40 @@
+name: Bug report
+description: Report something in npm-package-tools that doesn't work as expected.
+labels: [ bug ]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: npm-package-tools version
+      placeholder: '1.0.0'
+    validations:
+      required: true
+  - type: input
+    id: host-version
+    attributes:
+      label: Node.js version
+      placeholder: '24.11.0'
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Anything else?
+      description: Other software, settings, logs or screenshots that might help.

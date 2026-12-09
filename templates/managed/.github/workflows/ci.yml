@@ -1,0 +1,25 @@
+# Managed by npm-package-tools; changes are overwritten by bin/sync. https://github.com/trunkcode/npm-package-tools
+name: CI
+
+on:
+  push:
+    branches: [ "{{defaultBranch}}" ]
+  pull_request:
+    branches: [ "{{defaultBranch}}" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  ci:
+    name: CI
+    uses: trunkcode/npm-package-tools/.github/workflows/ci.yml@v1
+    with:
+      node-versions: '{{nodeVersions}}'
+      os: '{{os}}'
+    permissions:
+      contents: read

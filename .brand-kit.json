@@ -1,0 +1,18 @@
+{
+	"name": "npm-package-tools",
+	"platform": "npm",
+	"description": "Shared CI, release and repository tooling for npm packages.",
+	"tagline": "Shared tooling for npm packages",
+	"author": {
+		"name": "TrunkCode",
+		"url": "https://www.trunkcode.com/"
+	},
+	"homepage": "",
+	"topics": [
+		"npm",
+		"github-actions",
+		"ci",
+		"trusted-publishing"
+	],
+	"license": "MIT"
+}

@@ -1,0 +1,28 @@
+{
+	"name": "fixture-package",
+	"version": "1.0.0",
+	"description": "A fixture for testing npm-package-tools.",
+	"main": "lib/index.js",
+	"bin": {
+		"fixture-package": "lib/cli.js"
+	},
+	"files": [
+		"lib"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"test": "node --test"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/trunkcode/npm-package-tools.git"
+	},
+	"keywords": [
+		"Fixture",
+		"test package"
+	],
+	"author": "TrunkCode (https://www.trunkcode.com/)",
+	"license": "MIT"
+}

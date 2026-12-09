@@ -1,0 +1,12 @@
+{
+	"name": "npm-package-tools",
+	"private": true,
+	"description": "Shared CI, release and repository tooling for npm packages.",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.14"
+	},
+	"scripts": {
+		"sync": "node bin/sync.mjs"
+	}
+}

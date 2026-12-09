@@ -1,0 +1,126 @@
+##
+# Tests an npm package: lint, type checks and tests on each Node.js version and
+# OS, then checks what `npm pack` would publish.
+#
+# Each script runs only if the package defines it (`lint`, `test:types`, `test`).
+##
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      node-versions:
+        description: 'JSON array of Node.js versions, e.g. ["20", "22", "24"].'
+        type: string
+        required: false
+        default: '["20", "22", "24"]'
+      os:
+        description: 'JSON array of runners, e.g. ["ubuntu-latest", "windows-latest"].'
+        type: string
+        required: false
+        default: '["ubuntu-latest"]'
+
+permissions: {}
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON( inputs.node-versions ) }}
+        os: ${{ fromJSON( inputs.os ) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Check types
+        run: npm run test:types --if-present
+
+      - name: Test
+        run: npm test --if-present
+
+  package:
+    name: Package contents
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+
+      # Every entry point must be in the tarball, and nothing that only belongs in the repository.
+      - name: Check the package
+        run: |
+          npm pack --dry-run --json --ignore-scripts > pack.json
+          node <<'EOF'
+          const fs = require( 'fs' );
+          const pkg = require( `${ process.cwd() }/package.json` );
+          const [ pack ] = JSON.parse( fs.readFileSync( 'pack.json', 'utf8' ) );
+          const files = new Set( pack.files.map( ( file ) => file.path ) );
+          const errors = [];
+          const clean = ( file ) => file.replace( /^\.\//, '' );
+
+          const entries = [];
+          if ( pkg.main ) entries.push( pkg.main );
+          if ( pkg.types || pkg.typings ) entries.push( pkg.types || pkg.typings );
+          if ( typeof pkg.bin === 'string' ) entries.push( pkg.bin );
+          else if ( pkg.bin ) entries.push( ...Object.values( pkg.bin ) );
+          const walk = ( value ) => {
+            if ( typeof value === 'string' ) {
+              if ( ! value.includes( '*' ) ) entries.push( value );
+            } else if ( value && typeof value === 'object' ) {
+              Object.values( value ).forEach( walk );
+            }
+          };
+          walk( pkg.exports );
+          for ( const entry of new Set( entries.map( clean ) ) ) {
+            if ( ! files.has( entry ) ) errors.push( `${ entry } is an entry point but isn't in the package.` );
+          }
+
+          const unwanted = [ /^\.github\//, /^tests?\//, /^\.env/, /^node_modules\//, /\.log$/ ];
+          for ( const file of files ) {
+            if ( unwanted.some( ( pattern ) => pattern.test( file ) ) ) errors.push( `${ file } shouldn't be published.` );
+          }
+
+          // Provenance needs the repository to match the one publishing.
+          const url = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url || '';
+          if ( ! url.toLowerCase().includes( `github.com/${ process.env.GITHUB_REPOSITORY.toLowerCase() }` ) ) {
+            errors.push( `package.json repository should point to github.com/${ process.env.GITHUB_REPOSITORY}.` );
+          }
+          for ( const field of [ 'license', 'description' ] ) {
+            if ( ! pkg[ field ] ) errors.push( `package.json has no ${ field }.` );
+          }
+          if ( ! pkg.engines?.node ) errors.push( 'package.json has no engines.node.' );
+
+          console.log( `${ pack.name }@${ pack.version }: ${ pack.entryCount } files, ${ ( pack.size / 1024 ).toFixed( 1 ) } kB packed, ${ ( pack.unpackedSize / 1024 ).toFixed( 1 ) } kB unpacked.` );
+          [ ...files ].sort().forEach( ( file ) => console.log( `  ${ file }` ) );
+          errors.forEach( ( error ) => console.log( `::error::${ error }` ) );
+          process.exit( errors.length ? 1 : 0 );
+          EOF

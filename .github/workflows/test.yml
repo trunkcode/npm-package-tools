@@ -1,0 +1,88 @@
+##
+# Tests npm-package-tools itself: lints the workflows and scripts, syncs the
+# tooling into a fixture package, and runs its tests.
+##
+name: Test
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint workflows and scripts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+          ./actionlint -color templates/managed/.github/workflows/*.yml
+
+      - name: Lint shell scripts
+        run: shellcheck bin/*.sh
+
+  fixture:
+    name: Sync into a fixture package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+
+      - name: Check out brand-kit
+        run: git clone --depth 1 https://github.com/trunkcode/brand-kit.git "$RUNNER_TEMP/brand-kit"
+
+      - name: Sync the tooling into the fixture package
+        env:
+          BRAND_KIT: ${{ runner.temp }}/brand-kit
+        run: |
+          cp -r tests/fixture-package "$RUNNER_TEMP/fixture-package"
+          cd "$RUNNER_TEMP/fixture-package"
+          git init -q && git remote add origin https://github.com/trunkcode/fixture-package.git
+          node "$GITHUB_WORKSPACE/bin/sync.mjs" .
+          node -e "const c = require('./.npm-package-tools.json'); if (c.nodeVersions.join() !== '22,24') process.exit(1)"
+          grep -q 'branches: \[ "main" \]' .github/workflows/ci.yml
+          grep -q "node-versions: '\[\"22\",\"24\"\]'" .github/workflows/ci.yml
+          test -f .github/workflows/release.yml && test -f .github/dependabot.yml
+          node -e "const b = require('./.brand-kit.json'); if (b.platform !== 'npm' || b.author.name !== 'TrunkCode' || ! b.topics.includes('test-package')) process.exit(1)"
+          test -f SECURITY.md && test -f .github/ISSUE_TEMPLATE/bug_report.yml && test ! -f ACCESSIBILITY.md
+
+      - name: Test and pack the fixture
+        working-directory: ${{ runner.temp }}/fixture-package
+        run: |
+          npm test
+          npm pack --dry-run --json | node -e "const [p] = JSON.parse(require('fs').readFileSync(0, 'utf8')); const f = p.files.map((x) => x.path); if (! f.includes('lib/index.js') || f.some((x) => x.startsWith('test/'))) process.exit(1)"
+
+      - name: Sync again changes nothing
+        working-directory: ${{ runner.temp }}/fixture-package
+        env:
+          BRAND_KIT: ${{ runner.temp }}/brand-kit
+        run: |
+          git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm synced
+          node "$GITHUB_WORKSPACE/bin/sync.mjs" .
+          git status --short
+          test -z "$(git status --short)"
