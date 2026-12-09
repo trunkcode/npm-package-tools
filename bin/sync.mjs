@@ -135,7 +135,7 @@ function author() {
 		return { name: pkg.author.name || '', url: pkg.author.url || '' };
 	}
 	const text = String( pkg.author || '' );
-	return { name: text.replace( /<[^>]*>|\([^)]*\)/g, '' ).trim(), url: text.match( /\(([^)]+)\)/ )?.[ 1 ] || '' };
+	return { name: text.split( /[<(]/ )[ 0 ].trim(), url: text.match( /\(([^)]+)\)/ )?.[ 1 ] || '' };
 }
 
 // GitHub topics: lowercase letters, numbers and hyphens, at most 20.
