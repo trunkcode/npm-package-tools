@@ -7,7 +7,7 @@ Shared CI, release and repository tooling for npm packages. One place to update 
 | File | What it does |
 |---|---|
 | `.github/workflows/ci.yml` | Calls the shared CI: `lint`, `test:types` and `test` (each only if the package has it) on every Node.js version and runner in `.npm-package-tools.json`, then checks what `npm pack` would publish: every entry point is included, no tests or repository files, and `repository`, `license`, `description` and `engines.node` are set. |
-| `.github/workflows/release.yml` | Publishes to npm when a GitHub release is published, with trusted publishing and provenance. See [releasing](docs/releasing.md). |
+| `.github/workflows/release.yml` | Stages the package on npm when a GitHub release is published, with trusted publishing; it goes live once you approve it on npmjs.com with 2FA. See [releasing](docs/releasing.md). |
 | `.github/dependabot.yml` | Monthly updates for GitHub Actions and npm, grouped. |
 | `.npm-package-tools.json` | The package's settings (below). Created on the first sync. |
 | `.brand-kit.json` | Product details for brand-kit, created from `package.json` on the first sync. |

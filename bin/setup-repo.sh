@@ -5,8 +5,9 @@
 #   bin/setup-repo.sh OWNER/REPO [package-dir]
 #
 # Runs brand-kit's setup-repo.sh (BRAND_KIT, or ../brand-kit next to this
-# repository), then reminds you to set up trusted publishing on npm. With a
-# package-dir, the About details come from its .brand-kit.json.
+# repository), then reminds you to set up trusted publishing on npm (skipped for
+# private packages). With a package-dir, the About details come from its
+# .brand-kit.json.
 #
 set -euo pipefail
 
@@ -26,5 +27,9 @@ fi
 
 "$BRAND_KIT/bin/setup-repo.sh" "$@"
 
+# Private packages are never published.
+if [[ -n "${2:-}" ]] && node -e "process.exit(require(require('path').resolve(process.argv[1], 'package.json')).private ? 0 : 1)" "$2" 2> /dev/null; then
+	exit 0
+fi
 echo "  Reminder: on npmjs.com, open the package's Settings > Trusted publishing and add GitHub Actions:"
-echo "    repository ${REPO}, workflow release.yml, environment npm."
+echo "    repository ${REPO}, workflow release.yml, environment npm, both allowed actions unticked."
