@@ -31,7 +31,7 @@ A **pre-release** publishes under the `next` dist-tag, so `npm install` keeps ge
 
 ## Dry run
 
-Run **Release** manually with a tag and **dry-run** ticked (the default). It checks the version, runs the tests and `npm publish --dry-run`, even for a version already on npm. A pull request that changes `release.yml` runs a dry run too.
+Run **Release** manually with a tag and **dry-run** ticked (the default). It checks the version, runs the tests and `npm publish --dry-run`. For a version already on npm, which `npm publish --dry-run` refuses, it runs `npm pack --dry-run` instead, so it still lists what the package contains. A pull request that changes `release.yml` runs a dry run too.
 
 ## If a publish fails
 
